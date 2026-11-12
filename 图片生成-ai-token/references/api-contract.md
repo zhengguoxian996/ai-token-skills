@@ -37,11 +37,12 @@
 
 本地 helper 校验图片内容，支持 Pillow 可识别的 PNG、JPEG、WebP、GIF、BMP、TIFF、AVIF，单张本地上限 20 MiB；平台和模型可能有更严格限制。提交原文件字节，平台可按自身上传策略转换。编辑通过提示词和参考图重绘，不承诺网页专用工具的独立接口或像素级不变。
 
-结果统一经平台存储，使用本站结果地址。本技能采用 `result_delivery=storage`，不依赖旧桌面直传约定。
+结果统一经平台存储，地址可由独立对象存储域名提供。本技能采用 `result_delivery=storage`，不依赖旧桌面直传约定。
 
 ## 异步结果、恢复与失败
 
 - 成功响应的 `data[]` 包含 `url` 或 `b64_json`。先持久化结果，再下载、校验图片、保存原字节；下载失败不能重新生成。
+- 下载只访问公网 HTTPS。系统 DNS 仅返回 `198.18.0.0/15` 的代理 Fake-IP 时，用 [DNSPod 公共 DNS](https://docs.dnspod.com/public-dns/public-dns-introduction/) 重新解析存储域名。直连使用校验通过的 IP，并验证原域名的 TLS 证书。DNS 查询只包含域名。失败时 `download_error` 提供 `stage`、`code`、`message`，有 HTTP 响应错误时还包括 `http_status`。
 - HTTP 202 表示尚未取得最终结果，可能包含 `status`、`tasks`、`requires_admin`、计费与预留余额。不能把它当作终止失败。
 - `GET /v1/images/results?idempotency_key=...&endpoint=...`：使用创建时相同的 Key 与幂等键，`endpoint` 取 `/v1/images/generations` 或 `/v1/images/edits`。只查询原请求，不生成、不扣费。404 或查询不可用不构成重发依据。
 - 返回 `tasks[]` 的 `task_id/status/can_resume`；仅在当前 `can_resume=true` 且无需管理员时，调用一次 `POST /v1/images/tasks/{task_id}/resume`。这是继续查询或重新获取原结果，不是重新生成。随后仍用 GET 获取最终结果。

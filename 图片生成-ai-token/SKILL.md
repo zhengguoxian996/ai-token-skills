@@ -3,7 +3,7 @@ name: 图片生成-ai-token
 description: 使用用户的 ai-token.vip API Key 生成图片，或上传参考图按提示词编辑图片；选择线路、模型、积分与参数，保存本地结果，并查询或恢复原任务。用户提到“图片生成（Ai-token）”、AI-TOKEN 生图、图生图、换背景、改图或多图融合时使用；云端 ComfyUI 工作流另行处理。
 metadata:
   skill_id: "71771dc1-c99e-4a23-974a-3d9d79b54d3e"
-  version: "1.0.0"
+  version: "1.0.1"
   display_name: "图片生成（Ai-token）"
   category: "基础/图像生成"
 ---
@@ -42,7 +42,7 @@ python "<技能目录>/scripts/aitoken_image.py" prepare --task-id <任务ID> --
 | 状态 | 后续动作 |
 | --- | --- |
 | `saved` | 用实际绝对 `saved_path` 内联展示 `![生成图片](<绝对路径>)`，可附文件链接；不要用临时远端 URL 替代。 |
-| `download_pending` | 已记录成功，仅用 `download` 补下载；地址过期可用 `query` 刷新原结果。 |
+| `download_pending` | 已记录成功。查看 `download_error` 的失败阶段、错误说明及可用的 HTTP 状态。地址失效时用 `query` 刷新原结果，网络、校验或写入问题处理后用 `download` 补下载。 |
 | `pending` / `unknown` / `dispatching` | 用 `query` 查询原请求。`status` 只读本地日志，不会联网。查询 404 不能证明生成未执行。 |
 | `query_paused` / `result_fetch_failed` | `query` 刷新状态；只有 `can_resume=true` 且无需管理员时才调用一次 `resume`，继续查询或获取原任务结果。 |
 | `retryable` | 原请求已确认失败且没有计费或预留余额，可用 `run` 在原有预算内重试。 |
@@ -51,6 +51,8 @@ python "<技能目录>/scripts/aitoken_image.py" prepare --task-id <任务ID> --
 | `delivered` | 平台已确认人工交付，请核对原结果；不能再次生成。 |
 
 `query --task-id ...` 每次只查询一次，`resume --task-id ...` 仅恢复服务端明确允许恢复的原任务，不增加生成次数。需要等候时每隔约 10 秒查询，单轮最多 12 次；仍在处理就报告原任务 ID 与状态，保留后续查询入口。`requires_admin=true` 或持续未知时停止自动恢复并联系平台处理，不以新的生图请求探测状态。
+
+`status` 可查看已记录的下载错误。图片存储返回 HTTP 401、403、404 或 410 时，可用原任务 ID 执行一次 `query` 以刷新地址。仍无法保存时，报告 `download_error.message` 和原任务 ID。
 
 只要 `generation_succeeded=true`，此任务就禁止再次生成，即使结果获取失败或后续状态异常。结果不满意、预览失败、脚本重启或原图丢失都不构成自动重做授权。
 

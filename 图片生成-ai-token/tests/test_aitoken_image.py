@@ -5,6 +5,7 @@ from email.parser import BytesParser
 from email.policy import default
 import importlib.util
 import io
+import ipaddress
 import json
 from pathlib import Path
 import subprocess
@@ -179,16 +180,37 @@ class WorkflowTests(unittest.TestCase):
         one = self.client.run("request-001")
         self.assertEqual(one["state"], "download_pending")
         self.assertTrue(one["generation_succeeded"])
+        self.assertEqual((one["download_error"]["stage"], one["download_error"]["code"]), ("transfer", "network_error"))
+        self.assertEqual(mod.summary(self.store.read("request-001"))["download_error"], one["download_error"])
         self.assertNotIn("private=", json.dumps(one))
         self.http.image_failure = False
         two = self.client.run("request-001")
         self.assertEqual(two["state"], "saved")
+        self.assertNotIn("download_error", two)
+        self.assertNotIn("download_error", self.store.read("request-001"))
         self.assertEqual(len(self.http.posts), 1)
+
+    def test_expired_download_reports_http_and_query_refreshes_only_original_result(self):
+        expired = "https://images.example.com/image.png?signature=private-value"
+        self.http.responses = [{"data": [{"url": expired}]}]
+        self.http.query_responses = [{"data": [{"url": "https://images.example.com/image.png?signature=fresh"}]}]
+        self.prepare()
+        error = urllib.error.HTTPError(expired, 403, "raw response private-value", {}, io.BytesIO(b"secret body"))
+        with patch.object(self.http, "image", side_effect=[error, png_bytes()]):
+            failed = self.client.run("request-001")
+            self.assertEqual(failed["download_error"]["http_status"], 403)
+            self.assertNotIn("private-value", json.dumps(failed))
+            self.assertEqual(self.client.query("request-001")["state"], "saved")
+        self.assertEqual(len(self.http.posts), 1)
+        self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(self.http.queries[0]).query)["idempotency_key"],
+                         [self.http.posts[0][1]])
 
     def test_invalid_image_is_success_pending_download_not_new_generation(self):
         self.http.responses = [{"data": [{"b64_json": base64.b64encode(b"not an image").decode()}]}]
         self.prepare()
-        self.assertEqual(self.client.run("request-001")["state"], "download_pending")
+        result = self.client.run("request-001")
+        self.assertEqual(result["state"], "download_pending")
+        self.assertEqual((result["download_error"]["stage"], result["download_error"]["code"]), ("validate", "invalid_image"))
         self.client.run("request-001")
         self.assertEqual(len(self.http.posts), 1)
 
@@ -232,7 +254,9 @@ class WorkflowTests(unittest.TestCase):
         self.prepare()
         target = self.output / ("aitoken_" + mod.digest("request-001")[:24] + ".png")
         target.write_bytes(b"user-owned")
-        self.assertEqual(self.client.run("request-001")["state"], "download_pending")
+        result = self.client.run("request-001")
+        self.assertEqual(result["state"], "download_pending")
+        self.assertEqual((result["download_error"]["stage"], result["download_error"]["code"]), ("save", "output_conflict"))
         self.assertEqual(target.read_bytes(), b"user-owned")
 
     def test_deleted_local_result_redownloads_only(self):
@@ -667,12 +691,58 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(context.exception.kind, "unknown")
 
     def test_private_and_non_https_image_urls_rejected(self):
-        for url in ("file:///tmp/key", "http://example.com/a", "https://user:pass@example.com/a"):
+        for url in ("file:///tmp/key", "http://example.com/a", "https://user:pass@example.com/a", "https://example.com:8443/a"):
             with self.assertRaises(mod.ClientError):
                 mod.public_image_url(url)
         with patch.object(mod.socket, "getaddrinfo", return_value=[(None, None, None, None, ("127.0.0.1", 443))]):
             with self.assertRaises(mod.ClientError):
                 mod.public_image_url("https://localhost/image")
+
+    def test_fake_ip_uses_only_verified_public_addresses_and_retains_tls_hostname(self):
+        url = "https://images.example.com/result.png?signature=private"
+        dns_reply = {"Status": 0, "Answer": [{"type": 5, "data": "cdn.example.com."}, {"type": 1, "data": "8.8.8.8"}]}
+        handler = mod.ImageHTTPSHandler()
+        with (patch.object(mod.socket, "getaddrinfo", return_value=[(None, None, None, None, ("198.18.0.155", 443))]),
+              patch.object(urllib.request, "build_opener") as opener,
+              patch.object(handler, "do_open") as do_open):
+            opener.return_value.open.return_value.__enter__.return_value.read.return_value = json.dumps(dns_reply).encode()
+            handler.https_open(urllib.request.Request(url))
+            dns_request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(dns_request.full_url).query),
+                             {"name": ["images.example.com"], "type": ["1"]})
+            self.assertIsNone(dns_request.get_header("Authorization"))
+            factory = do_open.call_args.args[0]
+        connection = factory("images.example.com", timeout=5, context=handler._context)
+        with (patch.object(mod.socket, "create_connection") as connect,
+              patch.object(handler._context, "wrap_socket") as tls):
+            connection.connect()
+            self.assertEqual(connect.call_args.args[0], ("8.8.8.8", 443))
+            self.assertEqual(tls.call_args.kwargs["server_hostname"], "images.example.com")
+
+    def test_fake_ip_fallback_rejects_private_answers_and_mixed_local_records(self):
+        url = "https://images.example.com/result.png"
+        fake = (None, None, None, None, ("198.19.0.1", 443))
+        private = (None, None, None, None, ("192.168.0.1", 443))
+        dns_reply = {"Status": 0, "Answer": [{"type": 1, "data": "127.0.0.1"}]}
+        with (patch.object(mod.socket, "getaddrinfo", return_value=[fake]) as local_dns,
+              patch.object(urllib.request, "build_opener") as opener):
+            opener.return_value.open.return_value.__enter__.return_value.read.return_value = json.dumps(dns_reply).encode()
+            with self.assertRaises(mod.DownloadError) as result:
+                mod.public_image_url(url)
+            self.assertEqual(result.exception.details["code"], "fake_ip_unresolved")
+            opener.reset_mock()
+            with self.assertRaises(mod.DownloadError):
+                mod.public_image_url("https://198.19.0.1/image.png")
+            local_dns.return_value = [fake, private]
+            with self.assertRaises(mod.DownloadError):
+                mod.public_image_url(url)
+            opener.assert_not_called()
+
+    def test_public_dns_answers_do_not_use_fallback(self):
+        with (patch.object(mod.socket, "getaddrinfo", return_value=[(None, None, None, None, ("8.8.8.8", 443))]),
+              patch.object(mod, "resolve_public_dns") as fallback):
+            self.assertEqual(mod.public_image_url("https://images.example.com/image.png"), (ipaddress.ip_address("8.8.8.8"),))
+            fallback.assert_not_called()
 
 
 class DocumentationTests(unittest.TestCase):

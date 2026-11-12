@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import csv
+import errno
 import getpass
 import hashlib
+import http.client
 import io
 import ipaddress
 import json
@@ -15,6 +18,7 @@ from pathlib import Path
 import re
 import socket
 import sqlite3
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -25,6 +29,7 @@ import urllib.request
 import uuid
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
+from functools import partial
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://ai-token.vip"
@@ -42,6 +47,8 @@ DOCS_MODELS = DOCS_CATALOG + "/models/"
 MAX_ATTEMPTS = 4
 MAX_BYTES = 128 * 1024 * 1024
 MAX_REFERENCE_BYTES = 20 * 1024 * 1024
+FAKE_IP_RANGE = ipaddress.ip_network("198.18.0.0/15")
+PUBLIC_DNS = "https://doh.pub/dns-query"
 
 
 class ClientError(Exception):
@@ -52,6 +59,39 @@ class ApiError(ClientError):
     def __init__(self, kind, status=0):
         self.kind, self.status = kind, status
         super().__init__(f"API {kind}; HTTP {status or 'unavailable'}")
+
+
+DOWNLOAD_MESSAGES = {
+    "invalid_url": "图片地址必须使用无凭据的 HTTPS 默认端口",
+    "private_address": "图片地址指向非公网 IP，已阻止访问",
+    "dns_failed": "无法解析图片存储域名",
+    "fake_ip_unresolved": "网络代理返回了 Fake-IP，无法确认图片域名的公网地址",
+    "http_error": "图片存储返回错误",
+    "tls_error": "图片下载的 TLS 连接或证书校验失败",
+    "timeout": "图片下载超时",
+    "network_error": "图片下载连接失败",
+    "too_large": "图片超过下载大小限制",
+    "invalid_base64": "结果中的 Base64 图片数据无效",
+    "invalid_image": "结果无法通过图片完整性校验",
+    "unsupported_format": "结果图片格式不受支持",
+    "pillow_missing": "缺少 Pillow，无法校验结果图片",
+    "output_conflict": "保存目录已有同名但内容不同的文件",
+    "output_missing": "图片保存目录不存在或不是目录",
+    "output_permission": "没有权限读取或写入图片保存目录",
+    "disk_full": "图片保存磁盘的可用空间不足",
+    "save_failed": "无法保存或读取本地图片",
+}
+
+
+class DownloadError(ClientError):
+    def __init__(self, stage, code, http_status=None):
+        message = DOWNLOAD_MESSAGES[code]
+        if http_status is not None:
+            message += f"（HTTP {http_status}）"
+        super().__init__(message + "。")
+        self.details = dict(stage=stage, code=code, message=str(self))
+        if http_status is not None:
+            self.details["http_status"] = http_status
 
 
 def digest(value):
@@ -123,20 +163,102 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ApiError("unknown", code)
 
 
+def image_hostname(url):
+    try:
+        part = urllib.parse.urlsplit(url)
+        if (part.scheme == "https" and part.hostname and part.username is None and
+                part.password is None and part.port in (None, 443)):
+            return part.hostname
+    except ValueError:
+        pass
+    raise DownloadError("transfer", "invalid_url")
+
+
+def is_public_ip(address):
+    address = getattr(address, "ipv4_mapped", None) or address
+    return address.is_global and not address.is_multicast and not getattr(address, "is_site_local", False)
+
+
+def resolve_public_dns(hostname):
+    # Only the DNS name is sent to the resolver, without result URLs or credentials.
+    opener = urllib.request.build_opener(NoRedirect())
+    try:
+        for record_type in (1, 28):
+            query = urllib.parse.urlencode({"name": hostname, "type": record_type})
+            request = urllib.request.Request(PUBLIC_DNS + "?" + query, headers={"Accept": "application/dns-json"})
+            with opener.open(request, timeout=8) as response:
+                raw = response.read(65537)
+            if len(raw) > 65536:
+                break
+            reply = json.loads(raw)
+            if reply.get("Status") != 0:
+                break
+            parse_address = ipaddress.IPv4Address if record_type == 1 else ipaddress.IPv6Address
+            addresses = tuple(parse_address(row["data"]) for row in reply.get("Answer", [])
+                              if row.get("type") == record_type)
+            if addresses:
+                if all(is_public_ip(address) for address in addresses):
+                    return addresses
+                break
+    except urllib.error.HTTPError as error:
+        error.close()
+    except (ApiError, OSError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException):
+        pass
+    raise DownloadError("transfer", "fake_ip_unresolved")
+
+
 def public_image_url(url):
-    part = urllib.parse.urlsplit(url)
-    if (part.scheme != "https" or not part.hostname or part.username or
-            part.password or part.port not in (None, 443)):
-        raise ClientError("Image URL must be public HTTPS")
-    addresses = socket.getaddrinfo(part.hostname, 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
-        raise ClientError("Image URL must not target a private/local address")
+    hostname = image_hostname(url)
+    addresses = tuple(dict.fromkeys(ipaddress.ip_address(row[4][0]) for row in
+                                    socket.getaddrinfo(hostname, 443, type=socket.SOCK_STREAM)))
+    if not addresses:
+        raise DownloadError("transfer", "dns_failed")
+    if all(is_public_ip(address) for address in addresses):
+        return addresses
+    domain = hostname.rstrip(".")
+    if (all(address in FAKE_IP_RANGE for address in addresses) and
+            re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*", domain) and
+            not domain.endswith((".local", ".localhost", ".internal", ".home.arpa"))):
+        return resolve_public_dns(domain)
+    raise DownloadError("transfer", "private_address")
 
 
 class ImageRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        public_image_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        image_hostname(newurl)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected:
+            redirected.remove_header("Proxy-authorization")
+        return redirected
+
+
+class ImageConnection(http.client.HTTPSConnection):
+    def __init__(self, host, *, addresses, **kwargs):
+        super().__init__(host, **kwargs)
+        self.addresses = addresses
+        # Keep the original Host header and TLS hostname while connecting to a checked IP.
+        self._create_connection = self.connect_checked
+
+    def connect_checked(self, target, timeout, source_address):
+        deadline = time.monotonic() + timeout
+        error = OSError("No reachable image address")
+        for address in self.addresses:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            try:
+                return socket.create_connection((str(address), target[1]), remaining, source_address)
+            except OSError as exc:
+                error = exc
+        raise error
+
+
+class ImageHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        addresses = public_image_url(req.full_url)
+        if req._tunnel_host:  # Preserve an explicit HTTPS proxy configured by the user.
+            return super().https_open(req)
+        return self.do_open(partial(ImageConnection, addresses=addresses), req, context=self._context)
 
 
 class Http:
@@ -211,14 +333,37 @@ class Http:
             raise ApiError("unknown") from None
 
     def image(self, url):
-        public_image_url(url)
+        image_hostname(url)
         req = urllib.request.Request(url, headers={"User-Agent": "AI-TOKEN-Image-Skill/1"})
         # Intentionally no Authorization header, including on redirects.
-        with urllib.request.build_opener(ImageRedirect()).open(req, timeout=60) as response:
+        with urllib.request.build_opener(ImageRedirect(), ImageHTTPSHandler()).open(req, timeout=60) as response:
             data = response.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
-            raise ClientError("Image exceeds download size limit")
+            raise DownloadError("transfer", "too_large")
         return data
+
+
+def download_failure(stage, error):
+    if isinstance(error, DownloadError):
+        return error.details
+    if stage == "transfer":
+        if isinstance(error, urllib.error.HTTPError):
+            error.close()
+            return DownloadError(stage, "http_error", error.code).details
+        reason = error.reason if isinstance(error, urllib.error.URLError) else error
+        for kind, code in ((socket.gaierror, "dns_failed"), (ssl.SSLError, "tls_error"), (TimeoutError, "timeout")):
+            if isinstance(reason, kind):
+                return DownloadError(stage, code).details
+        return DownloadError(stage, "network_error").details
+    if stage == "validate":
+        code = "invalid_base64" if isinstance(error, binascii.Error) else "invalid_image"
+        return DownloadError(stage, code).details
+    code = {
+        errno.ENOENT: "output_missing", errno.ENOTDIR: "output_missing",
+        errno.EPERM: "output_permission", errno.EACCES: "output_permission",
+        errno.ENOSPC: "disk_full",
+    }.get(getattr(error, "errno", None), "save_failed")
+    return DownloadError(stage, code).details
 
 
 def credit(value):
@@ -673,29 +818,43 @@ class Client:
         job = self.get(task_id)
         if not job.get("result"):
             raise ClientError("No recorded success to download; generation has not been retried")
-        if job.get("saved_path"):
-            saved = Path(job["saved_path"])
-            if saved.is_file() and hashlib.sha256(saved.read_bytes()).hexdigest() == job.get("image_sha256"):
-                return summary(job)
+        stage = "save"
         try:
+            if job.get("saved_path"):
+                saved = Path(job["saved_path"])
+                if saved.is_file() and hashlib.sha256(saved.read_bytes()).hexdigest() == job.get("image_sha256"):
+                    if job["state"] != "saved" or "download_error" in job:
+                        job["state"] = "saved"
+                        job.pop("download_error", None)
+                        self.store.save(job)
+                    return summary(job)
             result = job["result"]
-            data = (base64.b64decode(result["b64_json"], validate=True) if result.get("b64_json")
-                    else self.http.image(result["url"]))
-            from PIL import Image
+            if result.get("b64_json"):
+                stage = "validate"
+                data = base64.b64decode(result["b64_json"], validate=True)
+            else:
+                stage = "transfer"
+                data = self.http.image(result["url"])
             if len(data) > MAX_BYTES:
-                raise ClientError("Image exceeds size limit")
+                raise DownloadError(stage, "too_large")
+            stage = "validate"
+            try:
+                from PIL import Image
+            except ImportError:
+                raise DownloadError(stage, "pillow_missing") from None
             with Image.open(io.BytesIO(data)) as im:
                 suffix = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}.get(im.format)
                 if suffix is None:
-                    raise ClientError("Unsupported image format")
+                    raise DownloadError(stage, "unsupported_format")
                 dimensions = list(im.size)
                 im.verify()
+            stage = "save"
             directory = Path(job["plan"]["output_dir"])
             target = directory / ("aitoken_" + digest(task_id)[:24] + suffix)
             sha = hashlib.sha256(data).hexdigest()
             if target.exists():
                 if hashlib.sha256(target.read_bytes()).hexdigest() != sha:
-                    raise ClientError("Output file already exists with different content")
+                    raise DownloadError(stage, "output_conflict")
             else:
                 fd, temp_name = tempfile.mkstemp(dir=directory, suffix=".part")
                 try:
@@ -709,9 +868,10 @@ class Client:
                     if os.path.exists(temp_name):
                         os.unlink(temp_name)
             job.update(state="saved", saved_path=str(target.resolve()), image_sha256=sha, dimensions=dimensions)
-        except Exception:
+            job.pop("download_error", None)
+        except Exception as error:
             job["state"] = "download_pending"
-            # Signed URLs, raw HTTP errors and user prompts must not reach stdout.
+            job["download_error"] = download_failure(stage, error)
         self.store.save(job)
         return summary(job)
 
@@ -732,6 +892,8 @@ def summary(job):
     result["requires_admin"] = job.get("requires_admin", False)
     if job.get("query_error"):
         result["query_error"] = job["query_error"]
+    if job["state"] == "download_pending" and job.get("download_error"):
+        result["download_error"] = job["download_error"]
     messages = {
         "unknown": "服务端结果未知；用 query 查询原请求，禁止重新生成。仍未知时联系管理员。",
         "pending": "原请求仍在处理；用 query 查询，不要再次提交生成。",

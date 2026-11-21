@@ -12,7 +12,11 @@
 
 ## 当前技能
 
-### [图片生成（Ai-token）](图片生成-ai-token/SKILL.md)
+分类目录见[仓库首页](README.md#分类目录)。
+
+### 基础
+
+#### [图片生成（Ai-token）](图片生成-ai-token/SKILL.md)
 
 - 技能目录与标识：`图片生成-ai-token`；旧标识：`ai-token-image-generation`。
 - 固定技能 ID：`71771dc1-c99e-4a23-974a-3d9d79b54d3e`；升级与更名保持不变。

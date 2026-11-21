@@ -15,6 +15,12 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 - 技能标题、界面显示名、仓库目录清单和安装说明使用一致的中文名称；更名时同步更新路径、技能调用引用及相关集成。
 - 保留 `SKILL.md` 等规范要求的文件名；脚本、配置和接口标识按其技术约定命名。
 
+## Skill Categories
+
+- 一级分类目录使用「基础、电商、漫剧、获客、办公」，与 AI-TOKEN 技能市场的默认分类一致。
+- 新增技能按用户指定的分类存放在 `<分类>/<技能目录>/SKILL.md`。在 `metadata.category` 中填写与一级目录同名的字符串，供网站后台导入。桌面端使用市场发布的分类。
+- 已发布的图片生成技能沿用根目录中的历史路径，市场分类为「基础」。迁移分类目录时同步更新 `metadata.category` 和仓库链接，并按技能身份与版本规则发布。
+
 ## Stable Skill Identity
 
 - 每个发布技能在 `SKILL.md` 的 `metadata.skill_id` 中声明一个创建时生成的 UUID，并在更新、改名和移动目录时永久保留。
@@ -41,7 +47,7 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 Before committing a skill:
 
 1. Validate its structure with the Agent Skills validator.
-   Run `python scripts/validate_skills.py` to also check required release versions, fixed UUIDs and repository-wide ID uniqueness.
+   Run `python scripts/validate_skills.py` to also check category, release version, fixed UUID and repository-wide ID uniqueness.
 2. Confirm that all required references, scripts, and assets are included.
 3. Remove developer-specific absolute paths, server details, secrets, credentials, cookies, dynamic service addresses, user content, and internal knowledge-base references.
 4. Confirm that the core `SKILL.md` workflow does not require Codex-only metadata or one specific agent tool.

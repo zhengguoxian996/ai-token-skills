@@ -78,15 +78,14 @@ class ReleaseValidationTests(unittest.TestCase):
                 self.assertTrue(any("<分类>/<技能目录>/SKILL.md" in error
                                     for error in validator.validate_repository(root)))
 
-    def test_only_published_image_skill_can_stay_in_its_legacy_directory(self):
+    def test_published_image_skill_requires_a_category_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            write_skill(root, "图片生成-ai-token", skill_id="71771dc1-c99e-4a23-974a-3d9d79b54d3e",
-                        version="1.0.1", category="基础/图像生成")
-            self.assertEqual(validator.validate_repository(root), [])
-            write_skill(root, "图片生成-ai-token", category="基础/图像生成")
-            self.assertTrue(any("<分类>/<技能目录>/SKILL.md" in error
-                                for error in validator.validate_repository(root)))
+            identity = "71771dc1-c99e-4a23-974a-3d9d79b54d3e"
+            write_skill(root, "图片生成-ai-token", skill_id=identity, version="1.0.1", category="基础/图像生成")
+            errors = validator.validate_repository(root)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("<分类>/<技能目录>/SKILL.md", errors[0])
 
 
 if __name__ == "__main__":

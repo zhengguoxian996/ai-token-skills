@@ -9,15 +9,9 @@ from skills_ref import validate
 
 
 CATEGORIES = ("基础", "电商", "漫剧", "获客", "办公")
-# The published image skill predates category directories.
-LEGACY_ROOT_SKILLS = {
-    "图片生成-ai-token": ("71771dc1-c99e-4a23-974a-3d9d79b54d3e", "基础/图像生成"),
-}
 
 
-def category_error(path, category, skill_id):
-    if len(path.parts) == 2 and LEGACY_ROOT_SKILLS.get(path.parent.name) == (skill_id, category):
-        return None
+def category_error(path, category):
     if len(path.parts) != 3 or path.parts[0] not in CATEGORIES:
         return f"技能须位于 <分类>/<技能目录>/SKILL.md，一级分类须为{'、'.join(CATEGORIES)}之一"
     if category != path.parts[0]:
@@ -45,7 +39,7 @@ def validate_repository(root):
             if not isinstance(identity, str) or not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", identity):
                 raise ValueError("metadata.skill_id 必须声明固定 UUID")
             identity = str(UUID(identity))
-            error = category_error(path, metadata.get("category"), identity)
+            error = category_error(path, metadata.get("category"))
             if error:
                 errors.append(f"{label}: {error}")
             if identity in identities:

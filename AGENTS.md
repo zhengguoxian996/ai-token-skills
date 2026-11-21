@@ -13,13 +13,14 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 
 - 后续发布的技能使用中文名称和中文技能根目录名；`SKILL.md` 的 `name` 必须与技能根目录名一致。
 - 技能标题、界面显示名、仓库目录清单和安装说明使用一致的中文名称；更名时同步更新路径、技能调用引用及相关集成。
+- 显示名称需要标明归属时，使用 `技能名称（归属）` 格式，例如 `图片生成（Ai-Token）`。
 - 保留 `SKILL.md` 等规范要求的文件名；脚本、配置和接口标识按其技术约定命名。
 
 ## Skill Categories
 
 - 一级分类目录使用「基础、电商、漫剧、获客、办公」，与 AI-TOKEN 技能市场的默认分类一致。
 - 新增技能按用户指定的分类存放在 `<分类>/<技能目录>/SKILL.md`。在 `metadata.category` 中填写与一级目录同名的字符串，供网站后台导入。桌面端使用市场发布的分类。
-- 已发布的图片生成技能沿用根目录中的历史路径，市场分类为「基础」。迁移分类目录时同步更新 `metadata.category` 和仓库链接，并按技能身份与版本规则发布。
+- 迁移分类目录时同步更新 `metadata.category` 和仓库链接，并按技能身份与版本规则发布。
 
 ## Stable Skill Identity
 

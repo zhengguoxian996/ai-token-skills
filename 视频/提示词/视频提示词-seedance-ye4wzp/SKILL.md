@@ -4,12 +4,12 @@ description: 按 ye4wzp 项目的双版本流程编写 Seedance 2.0 和 2.5 中�
 license: MIT
 metadata:
   skill_id: "2c7d60d2-2be3-4bf8-9fce-644cddd0f05f"
-  version: "1.0.0"
-  display_name: "Seedance 视频提示词（ye4wzp）"
+  version: "1.0.1"
+  display_name: "SD分镜（ye4wzp）"
   category: "视频/提示词"
 ---
 
-# Seedance 视频提示词（ye4wzp）
+# SD分镜（ye4wzp）
 
 为 Seedance 2.0 或 2.5 生成适配版本的中文视频提示词和分段方案。保留 ye4wzp 和 MapleShaw 的版本判断、图生视频和镜头编排思路。用户负责在所选渠道提交成片任务。[来源与版本](SOURCE.json)
 

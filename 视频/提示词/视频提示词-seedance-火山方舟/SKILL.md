@@ -3,12 +3,12 @@ name: 视频提示词-seedance-火山方舟
 description: 依据火山方舟公开指南，为 Seedance 2.5 编写或优化中文视频提示词。适用于用户选择火山方舟写法，或需要区分参考生成、首尾帧、关键帧、视频编辑、声音编辑和前后延长的任务。
 metadata:
   skill_id: "2c7509ff-3f69-499e-bbb1-1a4bf6740de9"
-  version: "1.0.0"
-  display_name: "Seedance 视频提示词（火山方舟）"
+  version: "1.0.1"
+  display_name: "SD分镜（火山方舟）"
   category: "视频/提示词"
 ---
 
-# Seedance 视频提示词（火山方舟）
+# SD分镜（火山方舟）
 
 本版本由 AI-TOKEN 依据火山方舟公开指南独立编写。将用户的创意、已有提示词或参考素材整理为可粘贴的 Seedance 2.5 提示词。正式生成由用户在目标平台提交。[上游发布记录](SOURCE.json)
 

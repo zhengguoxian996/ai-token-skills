@@ -4,12 +4,12 @@ description: 使用 LevyW-R 的镜头编排方法为 Seedance 2.5 编写中文�
 license: MIT
 metadata:
   skill_id: "658fb5a1-ad81-44ba-a87a-ef192789a533"
-  version: "1.0.0"
-  display_name: "Seedance 视频提示词（LevyW-R）"
+  version: "1.0.1"
+  display_name: "SD分镜（LevyW-R）"
   category: "视频/提示词"
 ---
 
-# Seedance 视频提示词（LevyW-R）
+# SD分镜（LevyW-R）
 
 把灵感、文本脚本、参考素材或失败的成片变成可粘贴的 Seedance 2.5 中文提示词。适合需要设计镜头、锁定角色或修正局部表现的任务。[上游版本与署名](SOURCE.json)
 

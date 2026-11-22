@@ -22,9 +22,9 @@
 
 ### 视频 / 提示词
 
-- **Seedance 视频提示词（火山方舟）** 依据官方指南编写参考生成、关键帧、视频编辑和延长提示词。 [查看技能](视频/提示词/视频提示词-seedance-火山方舟/SKILL.md)
-- **Seedance 视频提示词（LevyW-R）** 为 Seedance 2.5 编写中文镜头段落、角色一致性约束和返工提示词。 [查看技能](视频/提示词/视频提示词-seedance-levyw-r/SKILL.md)
-- **Seedance 视频提示词（ye4wzp）** 根据 Seedance 2.0 或 2.5 选择时长、分镜和长视频续接写法。 [查看技能](视频/提示词/视频提示词-seedance-ye4wzp/SKILL.md)
+- **SD分镜（火山方舟）** 依据官方指南编写参考生成、关键帧、视频编辑和延长提示词。 [查看技能](视频/提示词/视频提示词-seedance-火山方舟/SKILL.md)
+- **SD分镜（LevyW-R）** 为 Seedance 2.5 编写中文镜头段落、角色一致性约束和返工提示词。 [查看技能](视频/提示词/视频提示词-seedance-levyw-r/SKILL.md)
+- **SD分镜（ye4wzp）** 根据 Seedance 2.0 或 2.5 选择时长、分镜和长视频续接写法。 [查看技能](视频/提示词/视频提示词-seedance-ye4wzp/SKILL.md)
 
 详见 [技能清单](SKILL-CATALOG.md)。
 

@@ -32,10 +32,10 @@
 
 | 技能 | 能力 | 来源 |
 | --- | --- | --- |
-| [Seedance 视频提示词（火山方舟）](视频/提示词/视频提示词-seedance-火山方舟/SKILL.md) | 依据官方指南独立编写，支持 2.5 的参考生成、关键帧、编辑和延长 | [官方来源记录](视频/提示词/视频提示词-seedance-火山方舟/SOURCE.json) |
-| [Seedance 视频提示词（LevyW-R）](视频/提示词/视频提示词-seedance-levyw-r/SKILL.md) | 侧重 2.5 中文镜头编排、角色一致性与提示词返工 | [GitHub 来源记录](视频/提示词/视频提示词-seedance-levyw-r/SOURCE.json) |
-| [Seedance 视频提示词（ye4wzp）](视频/提示词/视频提示词-seedance-ye4wzp/SKILL.md) | 覆盖 2.0 和 2.5 的版本选择、时间戳分镜及跨段续接 | [GitHub 来源记录](视频/提示词/视频提示词-seedance-ye4wzp/SOURCE.json) |
+| [SD分镜（火山方舟）](视频/提示词/视频提示词-seedance-火山方舟/SKILL.md) | 依据官方指南独立编写，支持 2.5 的参考生成、关键帧、编辑和延长 | [官方来源记录](视频/提示词/视频提示词-seedance-火山方舟/SOURCE.json) |
+| [SD分镜（LevyW-R）](视频/提示词/视频提示词-seedance-levyw-r/SKILL.md) | 侧重 2.5 中文镜头编排、角色一致性与提示词返工 | [GitHub 来源记录](视频/提示词/视频提示词-seedance-levyw-r/SOURCE.json) |
+| [SD分镜（ye4wzp）](视频/提示词/视频提示词-seedance-ye4wzp/SKILL.md) | 覆盖 2.0 和 2.5 的版本选择、时间戳分镜及跨段续接 | [GitHub 来源记录](视频/提示词/视频提示词-seedance-ye4wzp/SOURCE.json) |
 
-三套提示词技能均为 `1.0.0`。维护上游修订的方法见[上游来源与更新](README.md#上游来源与更新)。
+三套提示词技能均为 `1.0.1`。维护上游修订的方法见[上游来源与更新](README.md#上游来源与更新)。
 
 当前清单只列出仓库中实际存在的技能。

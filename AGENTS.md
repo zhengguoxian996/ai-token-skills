@@ -18,8 +18,8 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 
 ## Skill Categories
 
-- 一级分类目录使用「基础、电商、漫剧、获客、办公」，与 AI-TOKEN 技能市场的默认分类一致。
-- 新增技能按用户指定的分类存放在 `<分类>/<技能目录>/SKILL.md`。在 `metadata.category` 中填写与一级目录同名的字符串，供网站后台导入。桌面端使用市场发布的分类。
+- 一级分类目录使用「图像、电商、视频、获客、办公」。二级分类按技能用途命名。办公、电商、获客在有技能时再建立对应的二级目录。
+- 新增技能按用户指定的分类存放在 `<一级>/<二级>/<技能目录>/SKILL.md`。`metadata.category` 写完整分类路径，例如 `视频/提示词`。
 - 迁移分类目录时同步更新 `metadata.category` 和仓库链接，并按技能身份与版本规则发布。
 
 ## Stable Skill Identity
@@ -35,6 +35,11 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 - 修复递增修订号，兼容功能增加递增次版本号，不兼容变更递增主版本号。发布内容发生变化时必须提高版本号，同一版本号不对应不同发布内容。
 - 升级时保留 `metadata.skill_id`，只更新版本和内容。同步以固定 ID 绑定原技能，版本按数值段识别升级，结合发布记录、内容摘要和本地修改状态判断覆盖，并保留用户配置与任务日志。
 - 不得使用 Git 提交、文件夹名或修改日期替代技能版本号；发布前校验缺失和非法版本。
+
+## Upstream Sources
+
+- 迁移的技能在技能根目录用 `SOURCE.json` 记录上游地址、跟踪分支或发布索引、当前采用的修订，以及适配说明。再分发时保留上游的许可证和署名。
+- 更新前运行 `python scripts/check_skill_sources.py` 核对上游修订。审查新内容和许可后更新源码及来源记录，保留本仓库的技能 ID，按本仓库版本规则发布。
 
 ## Commit and Push Rules
 

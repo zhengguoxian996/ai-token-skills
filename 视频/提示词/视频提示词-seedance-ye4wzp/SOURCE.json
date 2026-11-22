@@ -1,0 +1,10 @@
+{
+  "kind": "github",
+  "repository": "https://github.com/ye4wzp/seedance2.5-prompt-skill",
+  "branch": "main",
+  "entrypoint": "SKILL.md",
+  "revision": "b093438a133ebc3fe81cd1be214271a222516919",
+  "derived_from": "https://github.com/MapleShaw/seedance2.0-prompt-skill",
+  "license": "MIT",
+  "integration": "在贡献者 MIT 许可下适配版本选择、提示词与分段方法。制作时长以当前官方渠道为准。"
+}

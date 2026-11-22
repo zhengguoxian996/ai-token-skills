@@ -1,0 +1,9 @@
+{
+  "kind": "github",
+  "repository": "https://github.com/LevyW-R/seedance2.5-prompt",
+  "branch": "main",
+  "entrypoint": "SKILL.md",
+  "revision": "42bf1ea8cf9ec1e6c0cc95c90232ac6d4517344f",
+  "license": "MIT",
+  "integration": "保留 LevyW 的模板、示例及许可证。入口按中文技能规范改写，长片示例用于镜头编排，运行参数以目标渠道为准。"
+}

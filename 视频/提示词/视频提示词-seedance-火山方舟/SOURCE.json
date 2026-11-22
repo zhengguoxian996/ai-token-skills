@@ -1,0 +1,10 @@
+{
+  "kind": "agent-skills-index",
+  "registry": "https://arkdocs.tos-cn-beijing.volces.com/skills/.well-known/agent-skills/index.json",
+  "skill": "sd25-pe",
+  "version": "0.1.1",
+  "revision": "sha256:de823de6dc053ad463a3a5ccd2b1a59bf65f06515ebd5badc12a351d59269f85",
+  "archive": "https://arkdocs.tos-cn-beijing.volces.com/skills/artifacts/video-generation/sd25-pe/0.1.1/sd25-pe-0.1.1.zip",
+  "documentation": "https://console.volcengine.com/ark/region:cn-beijing/docs/seedance-2-5-prompt-guide",
+  "integration": "AI-TOKEN 依据官方公开指南独立编写。此记录跟踪官方技能原包，供比较和核对更新。"
+}

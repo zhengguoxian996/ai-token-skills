@@ -8,14 +8,15 @@ import yaml
 from skills_ref import validate
 
 
-CATEGORIES = ("基础", "电商", "漫剧", "获客", "办公")
+CATEGORIES = ("图像", "电商", "视频", "获客", "办公")
 
 
 def category_error(path, category):
-    if len(path.parts) != 3 or path.parts[0] not in CATEGORIES:
-        return f"技能须位于 <分类>/<技能目录>/SKILL.md，一级分类须为{'、'.join(CATEGORIES)}之一"
-    if category != path.parts[0]:
-        return f'metadata.category 必须为 "{path.parts[0]}"，与所属分类目录一致'
+    if len(path.parts) != 4 or path.parts[0] not in CATEGORIES:
+        return f"技能须位于 <一级>/<二级>/<技能目录>/SKILL.md，一级分类须为{'、'.join(CATEGORIES)}之一"
+    expected = "/".join(path.parts[:2])
+    if category != expected:
+        return f'metadata.category 必须为 "{expected}"，与所属分类目录一致'
     return None
 
 

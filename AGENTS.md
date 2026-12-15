@@ -9,6 +9,17 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 - Never copy a developer-only skill into this repository until it has passed an explicit public-release review.
 - Do not add local project history, internal issue archives, deployment records, production configuration, or private workflow payloads.
 
+## AI 办公室的技能部署与调用
+
+在本项目开发、更新或同步供 AI 办公室使用的技能时，按以下流程设计。README 中复制完整技能目录的安装方式适用于自行从本地目录加载技能的其他宿主。
+
+1. **在仓库维护，在网页后台同步。** 官方技能的正式来源是本仓库。开发者在技能目录维护 `SKILL.md` 和随附文件，按下文约定保留 `metadata.skill_id`、维护 `metadata.version`，再通过网页后台「技能市场管理」同步供岗位使用的版本。
+2. **同步后直接分配。** 官方技能同步后，用户在 AI 办公室的岗位配置中勾选并保存，岗位记录对该官方技能的引用。用户无需安装官方技能包或直连 GitHub。用户自行保存在电脑上的技能属于本地技能，岗位从用户的本地技能目录读取。
+3. **使用时经服务器读取。** 岗位用到官方技能时，通过 AI-TOKEN 服务器读取仓库中的 `SKILL.md`。说明引用脚本、模板或其他资料时，按需通过同一服务读取同一版本的对应文件。文档中的文件引用使用相对于技能根目录的路径。
+4. **需要脚本时在用户本机准备和验证。** 在 `SKILL.md` 中写明需要创建或参考的脚本、输入输出、运行环境和验证方法。岗位模型可参考 `scripts/` 中的实现，调用已授权的本地工具，在任务工作目录中创建、适配、调试和执行所需脚本。只有说明文档的技能直接按正文使用。
+
+新版对已分配岗位的具体生效时点、任务脚本的留存方式和 AI 办公室全局执行规则留待后续确定。
+
 ## Published Skill Naming
 
 - 后续发布的技能使用中文名称和中文技能根目录名；`SKILL.md` 的 `name` 必须与技能根目录名一致。

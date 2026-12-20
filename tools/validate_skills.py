@@ -1,6 +1,7 @@
-"""Validate an AI-TOKEN v2 skill tree as data. Never import or execute a skill."""
+"""Validate an AI-TOKEN v2.1 skill tree as data. Never import or execute a skill."""
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -14,10 +15,22 @@ import yaml
 
 
 KIB = 1024
+# Keep the suffixes aligned with the market's skill_capability.is_script_path.
+SCRIPT_SUFFIXES = (".py", ".pyw", ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd",
+                   ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".lua", ".php", ".vbs")
+TARGETS = ("web", "office", "both")
 ARK_ID = "2c7509ff-3f69-499e-bbb1-1a4bf6740de9"
 CATEGORIES = ("基础", "电商", "漫剧", "获客", "办公")
 OUTPUTS = ("image_prompt", "video_prompt", "text_prompt", "text", "image", "video")
-SECTIONS = ("适用场景", "需要用户提供", "工作流程", "输出格式", "规则", "示例")
+# Frozen v2 entries only. A version or content change requires all eight sections.
+V2_DIGESTS = {
+    "36d49903f6bfd22f93bae76b1c446e90eb36386a4313bba6ebfb061ec1b3d22d",  # 图片生成-ai-token
+    "3ed844443cfd7aa3b4297a69c545dc53217f50cc0bbe3b8c71feac0d0e36b1d2",  # 视频提示词-seedance-levyw-r
+    "7e636b63bd8f146a22388080663c1cdb5a57fb8b9a7c3f043fb4c0ffa11f46cf",  # 视频提示词-seedance-ye4wzp
+    "ac7181e23b41a590baa214181bf35cb430f2afb5102a467ed5b17fa1a120a474",  # 视频提示词-seedance-火山方舟
+}
+V2_SECTIONS = ("适用场景", "需要用户提供", "工作流程", "输出格式", "规则", "示例")
+SECTIONS = (*V2_SECTIONS[:-1], "异常处理", "质量验收", "示例")
 NOTICE = "> 本技能需要在 AI 办公室的 Codex 岗位中执行。"
 LEGACY = {
     "71771dc1-c99e-4a23-974a-3d9d79b54d3e": "图像/生成与编辑/图片生成-ai-token",
@@ -144,6 +157,7 @@ def validate_tools(data, report):
 
 
 def validate_references(meta, files, body, report):
+    documents = {"SKILL.md": body}
     refs = meta.get("references")
     total = len(body.encode("utf-8"))
     if meta.get("capability") != "reference":
@@ -171,34 +185,67 @@ def validate_references(meta, files, body, report):
                     report(f"{label} 请缩减至 32 KiB 以内")
                 else:
                     content = path.read_bytes().decode("utf-8")
+                    documents[ref] = content
                     if "\x00" in content or not content.removeprefix("\ufeff").strip():
                         report(f"{label} 请使用非空 UTF-8 纯文本")
     if total > 96 * KIB:
         report("请将正文与所有资料合计缩减至 96 KiB 以内")
+    return documents
 
 
-def validate_body(body, capability, report):
+def check_target(cap, target, documents, files, reserve, report, note):
+    if target in ("web", "both") and cap == "script":
+        report("网页/画布不能执行脚本或调用工具。请确认办公室用途或另行设计独立文本版")
+    if cap == "script":
+        return
+    units = sum(len(text.encode("utf-16-le")) // 2 for text in documents.values())
+    size = sum(len(text.encode("utf-8")) for text in documents.values())
+    note(f"正文与已声明资料 {size} 字节，{units} UTF-16 单元，另预留 {reserve} 单元。实际请求还须核对包装和模型预算")
+    if target in ("web", "both") and units + reserve > 50_000:
+        report("超过画布 50,000 字符预算，请精简内容或拆分任务")
+    for path in sorted(files):
+        if path.startswith(("references/", "assets/")) and path.endswith((".md", ".txt")) and path not in documents:
+            note(f"{path} 未声明，网页和画布不会自动读取")
+    for ref in re.findall(r"\]\((?:\./)?((?:references|assets)/[^)\n#]+)", documents["SKILL.md"]):
+        if ref not in documents:
+            note(f"正文链接 {ref} 未纳入模型输入，请核对文件和资料声明")
+    for path, text in documents.items():
+        for line, value in enumerate(text.splitlines(), 1):
+            if re.search(r"https?\\?:", value, re.I):
+                note(f"{path}:{line} 外链只作来源，人工核对必要知识已内置")
+
+
+def validate_body(body, capability, report, required=SECTIONS):
     lines = body.splitlines()
     if len(lines) > 300:
         report("请将正文缩减至 300 行以内")
     if capability == "script" and (not lines or lines[0] != NOTICE):
         report(f"script 正文首行请写：{NOTICE}")
     sections = set()
+    populated = set()
+    current = None
     fence = None
     for line in lines:
         if fence:
             if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}\s*", line):
                 fence = None
+            elif line.strip():
+                populated.add(current)
         elif marker := re.match(r" {0,3}(\x60{3,}|~{3,})", line):
             fence = marker[1]
         elif line.startswith("## "):
-            sections.add(line[3:].rstrip())
-    for title in SECTIONS:
+            current = line[3:].rstrip()
+            sections.add(current)
+        elif line.strip():
+            populated.add(current)
+    for title in required:
         if title not in sections:
             report(f"请补齐正文章节 ## {title}")
+        elif title not in populated:
+            report(f"空章节 ## {title} 请填写实际内容")
 
 
-def validate_skill(rel, files, dirs, identities, report):
+def validate_skill(rel, files, dirs, identities, report, target, reserve, note):
     if len(files) > 200 or sum(p.stat().st_size for p in files.values()) > 20 * 1024 * KIB:
         report("请将单个技能限制为 200 个文件、20 MiB 以内")
         return
@@ -234,8 +281,20 @@ def validate_skill(rel, files, dirs, identities, report):
     cap = meta.get("capability")
     if cap not in ("prompt", "reference", "script"):
         report("metadata.capability 请选择 prompt、reference 或 script")
-    needs_script = (any(d.split("/")[-1].lower() == "scripts" for d in dirs)
-                    or any(p.name.lower() in ("requirements.txt", "package.json") for p in files.values()))
+    scripts = [name for name in files if name.casefold().endswith(SCRIPT_SUFFIXES)]
+    script_dirs = [d for d in dirs if d.split("/")[-1].casefold() == "scripts"]
+    needs_script = bool(scripts or script_dirs or any(
+        path.name.casefold() in ("requirements.txt", "package.json") for path in files.values()))
+    if cap == "script":
+        for directory in script_dirs:
+            if directory != "scripts":
+                report(f"{directory} 请统一使用技能根目录 scripts/")
+        for name in scripts:
+            if not name.startswith(("scripts/", "tests/")):
+                report(f"{name} 请将执行脚本放入根目录 scripts/")
+        if (scripts or script_dirs) and not any(
+                name.startswith("scripts/") and files[name].read_bytes().strip() for name in scripts):
+            report("scripts/ 需包含实际脚本，纯工具依赖请移除空目录")
     for config in ("agents/openai.yaml", "SKILL.json"):
         if config in files:
             raw = files[config].read_text(encoding="utf-8-sig")
@@ -243,11 +302,14 @@ def validate_skill(rel, files, dirs, identities, report):
             needs_script |= validate_tools(cfg, report)
     if needs_script and cap != "script":
         report("发现脚本或工具依赖，请将 capability 改为 script")
-    validate_references(meta, files, body, report)
-    validate_body(body, cap, report)
+    documents = validate_references(meta, files, body, report)
+    if target:
+        check_target(cap, target, documents, files, reserve, report, note)
+    digest = hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+    validate_body(body, cap, report, V2_SECTIONS if digest in V2_DIGESTS else SECTIONS)
 
 
-def validate_repository(root):
+def validate_repository(root, *, skill=None, target=None, reserve=0, note=print):
     root = Path(root).resolve()
     errors, identities = [], {}
 
@@ -295,6 +357,8 @@ def validate_repository(root):
             folders.update((path / name).relative_to(owner).as_posix() for name in dirs)
     if not skills:
         errors.append(".: 未找到 SKILL.md，请检查仓库根目录")
+    if target and skill not in {path.relative_to(root) for path in skills}:
+        errors.append("未找到指定技能，请传入仓库相对目录")
     for path, (files, dirs) in sorted(skills.items()):
         rel = path.relative_to(root) / "SKILL.md"
 
@@ -302,7 +366,8 @@ def validate_repository(root):
             errors.append(f"{rel.as_posix()}: {message}")
 
         try:
-            validate_skill(rel, files, dirs, identities, report)
+            validate_skill(rel, files, dirs, identities, report,
+                           target if rel.parent == skill else None, reserve, note)
         except FAILURES as exc:
             report(explain(exc))
     return [" ".join(line.splitlines()) for line in errors]
@@ -316,7 +381,7 @@ def self_test():
     cases = {
         "prompt": None, "reference": None, "script": None,
         "alias": "别名", "duplicate-id": "重复", "script-as-prompt": "改为 script",
-        "traversal": "安全相对路径", "oversize": "32 KiB", "section": "## 示例",
+        "traversal": "安全相对路径", "oversize": "32 KiB", "section": "## 示例", "empty-section": "空章节",
         "nested": "嵌套", "legacy-lookalike": "新技能 name", "reserved-id": "存量技能",
         "duplicate-key": "重复 YAML", "invalid-category": "category",
         "source-absent": "metadata.source", "unknown-license": "source.license",
@@ -343,6 +408,7 @@ def self_test():
                                           else "references/camera.md"]
             if case in ("script", "script-as-prompt"):
                 (skill / "scripts").mkdir()
+                (skill / "scripts/main.py").write_text("print(1)", encoding="utf-8")
             if case == "source-absent":
                 (skill / "SOURCE.json").write_text("{}", encoding="utf-8")
             if case == "unknown-license":
@@ -359,6 +425,8 @@ def self_test():
                 fm += "name: camera-guide\n"
             body = (NOTICE + "\n") if cap == "script" else ""
             body += "".join(f"## {title}\n示意\n" for title in SECTIONS)
+            if case == "empty-section":
+                body = body.replace("## 示例\n示意", "## 示例\n")
             if case == "section":
                 body = body.replace("## 示例", "## 交付")
             doc = f"---\n{fm}---\n{body}"
@@ -379,13 +447,20 @@ def main():
     parser.add_argument("directory", nargs="?", type=Path)
     parser.add_argument("--root", type=Path)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--skill", type=Path, help="仓库相对技能目录")
+    parser.add_argument("--target", choices=TARGETS, help="web 表示网页/画布，office 表示办公室，both 表示两端")
+    parser.add_argument("--reserve-chars", type=int, default=0)
     args = parser.parse_args()
+    if bool(args.skill) != bool(args.target) or args.reserve_chars < 0 or (
+            args.target and args.self_test) or (args.reserve_chars and not args.target):
+        parser.error("请配对指定 --skill 和 --target，预留字符数非负，--self-test 单独运行")
     root = args.root or args.directory or Path(__file__).resolve().parents[1]
-    errors = self_test() if args.self_test else validate_repository(root)
+    errors = self_test() if args.self_test else validate_repository(
+        root, skill=args.skill, target=args.target, reserve=args.reserve_chars)
     if errors:
         print("\n".join(errors))
     elif not args.self_test:
-        print("技能规范 v2 校验通过。")
+        print("技能规范 v2.1 校验通过。")
     return int(bool(errors))
 
 

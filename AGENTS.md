@@ -20,18 +20,15 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 
 新版对已分配岗位的具体生效时点、任务脚本的留存方式和 AI 办公室全局执行规则留待后续确定。
 
-## Published Skill Naming
+## 制作前确认与命名分类
 
-- 后续发布的技能使用中文名称和中文技能根目录名；`SKILL.md` 的 `name` 必须与技能根目录名一致。
-- 技能标题、界面显示名、仓库目录清单和安装说明使用一致的中文名称；更名时同步更新路径、技能调用引用及相关集成。
-- 显示名称需要标明归属时，使用 `技能名称（归属）` 格式，例如 `图片生成（Ai-Token）`。
-- 保留 `SKILL.md` 等规范要求的文件名；脚本、配置和接口标识按其技术约定命名。
+批量更新技能前，先核对远端和分支，在授权范围内同步远端仓库到本地，保留未提交修改。再按 skill_id 与后台当前清单或用户确认的范围核对，列出待更新和跳过项后再编辑。默认跳过已删除、已下架的技能。同步受阻或状态不明时，先说明差异，暂缓受影响项。不得仅凭本地目录决定范围，也不得借此自动删除文件、推送或从仓库重新导入后台。
 
-## Skill Categories
+制作或升级技能时，如需变更标准目录结构，先向用户说明拟改动的路径、原因和影响，获得明确确认后再修改。按现行规范选用可选目录或文件无需另行确认。
 
-- 一级分类目录使用「图像、电商、视频、获客、办公」。二级分类按技能用途命名。办公、电商、获客在有技能时再建立对应的二级目录。
-- 新增技能按用户指定的分类存放在 `<一级>/<二级>/<技能目录>/SKILL.md`。`metadata.category` 写完整分类路径，例如 `视频/提示词`。
-- 迁移分类目录时同步更新 `metadata.category` 和仓库链接，并按技能身份与版本规则发布。
+- 以 SPEC.md、TEMPLATE/ 和 tools/validate_skills.py 为准。制作或升级前确认网页/画布、AI 办公室或两端共用。已有明确要求时沿用。脚本必需而目标含网页/画布时，先确认范围或拆分。
+- 新技能用小写英文、数字和单连字符作为目录标识，name 完全一致。中文展示名和简介写入 agents/openai.yaml。需要说明归属时用「技能名称（归属）」。
+- 目录按用途组织，metadata.category 使用 SPEC.md 的单一类别。仅保留规范登记的四个旧身份例外。不要按旧规则批量改名或迁移。
 
 ## Stable Skill Identity
 
@@ -50,7 +47,7 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 ## Upstream Sources
 
 - 迁移的技能在技能根目录用 `SOURCE.json` 记录上游地址、跟踪分支或发布索引、当前采用的修订，以及适配说明。再分发时保留上游的许可证和署名。
-- 更新前运行 `python scripts/check_skill_sources.py` 核对上游修订。审查新内容和许可后更新源码及来源记录，保留本仓库的技能 ID，按本仓库版本规则发布。
+- 更新前核对上游修订。获准联网后才运行 `python scripts/check_skill_sources.py`。审查新内容和许可后更新源码及来源记录，保留本仓库的技能 ID，按本仓库版本规则发布。
 
 ## Commit and Push Rules
 
@@ -63,8 +60,7 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 
 Before committing a skill:
 
-1. Validate its structure with the Agent Skills validator.
-   Run `python scripts/validate_skills.py` to also check category, release version, fixed UUID and repository-wide ID uniqueness.
+1. Run `python tools/validate_skills.py --self-test` and `python tools/validate_skills.py`. Follow SPEC.md for target checks. The scripts/ entry point delegates to the same validator.
 2. Confirm that all required references, scripts, and assets are included.
 3. Remove developer-specific absolute paths, server details, secrets, credentials, cookies, dynamic service addresses, user content, and internal knowledge-base references.
 4. Confirm that the core `SKILL.md` workflow does not require Codex-only metadata or one specific agent tool.

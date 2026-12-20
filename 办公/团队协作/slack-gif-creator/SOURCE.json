@@ -1,9 +1,0 @@
-{
-  "kind": "github",
-  "repository": "https://github.com/anthropics/skills",
-  "branch": "main",
-  "entrypoint": "skills/slack-gif-creator/SKILL.md",
-  "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-  "license": "Apache-2.0",
-  "integration": "中文改写入口，保留原依赖声明和四个 Python 模块，将 core 移至 scripts/core。"
-}

@@ -1,3 +1,0 @@
-interface:
-  display_name: "品牌配色与排版指引"
-  short_description: "将页面或演示文稿需求转为 Anthropic 风格的配色与字体建议，适用于撰写设计说明。"

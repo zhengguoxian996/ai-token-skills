@@ -1,9 +1,0 @@
-{
-  "kind": "github",
-  "repository": "https://github.com/anthropics/skills",
-  "branch": "main",
-  "entrypoint": "skills/internal-comms/SKILL.md",
-  "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-  "license": "Apache-2.0",
-  "integration": "中文改写入口与四份格式参考，移除外部工具取数，仅根据用户所给材料起草。"
-}

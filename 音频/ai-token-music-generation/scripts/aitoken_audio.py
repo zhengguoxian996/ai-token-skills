@@ -1,0 +1,180 @@
+"""AI-TOKEN audio tasks. Standard library only."""
+import argparse
+import getpass
+import http.client
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+
+ROOT = "/v1/audio-generation"
+EXT = ".m4a"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def api(key, path, data=None, mime="application/json"):
+    require(key.isascii() and key.isprintable() and key.strip() == key and key, "凭据格式错误")
+    conn = http.client.HTTPSConnection("ai-token.vip", timeout=90)
+    try:
+        body = json.dumps(data, ensure_ascii=False).encode() if isinstance(data, dict) else data
+        conn.request("GET" if data is None else "POST", path, body,
+                     {"Authorization": "Bearer " + key, "Content-Type": mime})
+        response = conn.getresponse()
+        require(response.status in (200, 201, 202), f"HTTP {response.status}")
+        return json.loads(response.read())
+    finally:
+        conn.close()
+
+
+def write_json(path, value):
+    with path.open("x", encoding="utf8") as out:
+        json.dump(value, out, ensure_ascii=False, indent=2)
+
+
+def store_audio(response, path):
+    require(response.status == 200, f"音频 HTTP {response.status}")
+    length = response.getheader("Content-Length")
+    head = response.read(32)
+    require(len(head) == 32 and (head[4:8] == b"ftyp"), "音频容器不匹配")
+    with path.open("xb") as out:
+        try:
+            out.write(head)
+            while chunk := response.read(1024 * 512):
+                out.write(chunk)
+            require(out.tell() > 44 and (length is None or int(length) == out.tell()), "音频不完整")
+            out.flush()
+        except BaseException:
+            out.close()
+            path.unlink(missing_ok=True)
+            raise
+    return {"file": str(path.resolve()), "bytes": path.stat().st_size}
+
+
+def save(url, path):
+    require(path.suffix.lower() == EXT and not path.exists(), "请指定新的 " + EXT + " 文件")
+    match = re.fullmatch(r"https://([a-zA-Z0-9.-]+)(?::443)?(/[^\s#]+)", url)
+    require(match and "." in match[1] and not match[1].endswith(".local"), "无效的存储链接")
+    conn = http.client.HTTPSConnection(match[1], timeout=120)
+    try:
+        conn.request("GET", match[2])
+        return store_audio(conn.getresponse(), path)
+    finally:
+        conn.close()
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def valid_id(value):
+    return type(value) is int and value > 0
+
+
+def validate(body):
+    require(isinstance(body, dict), "请求需要 JSON 对象")
+    require(uuid.UUID(str(body.get("request_id", ""))).version == 4, "请用 ticket 建立编号")
+    sizes = {"description": 500, "lyrics": 5000, "title": 80, "tags": 1000, "negative_tags": 1000}
+    require(not set(body) - set(sizes) - {"request_id", "model_id", "mode", "instrumental",
+                                         "vocal_gender", "version"}, "未知字段")
+    for k, limit in sizes.items():
+        if k in body:
+            require(isinstance(body[k], str) and 0 < len(body[k].strip()) <= limit, k + " 长度错误")
+    require(valid_id(body.get("model_id")), "模型编号错误")
+    require(body.get("version", "chirp-crow") in ("chirp-crow", "chirp-fenix"), "版本不支持")
+    pure = body.get("instrumental", False)
+    require(type(pure) is bool and body.get("vocal_gender") in (None, "m", "f") and
+            not (pure and body.get("vocal_gender")), "人声设置冲突")
+    if body.get("mode") == "inspiration":
+        require("description" in body and not set(body) & {"lyrics", "title", "tags"}, "灵感模式字段冲突")
+    else:
+        require(body.get("mode") == "custom" and "description" not in body and
+                ("tags" in body or "title" in body) and ("lyrics" in body) != pure, "自定义模式字段冲突")
+
+
+def perform(args, call):
+    op = args.command
+    if op == "models":
+        return call(ROOT + "/models")
+    if op == "receipt":
+        return call(ROOT + "/requests/" + str(args.ticket))
+    if op == "create":
+        require(args.confirm_charge, "需确认费用")
+        body = read(args.body)
+        validate(body)
+        quote = read(args.quote)
+        require(quote["model_id"] == body["model_id"] and quote["quote_id"], "报价模型不匹配")
+        body["quote_id"] = quote["quote_id"]
+        return call(ROOT + "/tasks", body)
+    if op == "quote":
+        require(valid_id(args.model) and not args.dest.exists(), "指定模型和新路径")
+        quote = call(ROOT + "/quote", {"model_id": args.model})
+        write_json(args.dest, dict(quote, model_id=args.model))
+        return {k: v for k, v in quote.items() if k != "quote_id"}
+    if op == "history":
+        return call(ROOT + "/tasks" + (f"?before_id={args.before}" if args.before else ""))
+    require(valid_id(args.task), "任务编号错误")
+    route = ROOT + "/tasks/" + str(args.task)
+    task = call(route)
+    if op == "status":
+        return task
+    if op == "resume":
+        require(task["status"] in ("query_paused", "download_paused") and
+                task.get("can_resume", True), "当前不可恢复")
+        return call(route + "/resume", {})
+    require(task["status"] == "succeeded" and any(t["clip"] == args.clip for t in task["tracks"]),
+            "该曲目尚未交付")
+    return save(call(route + "/tracks/" + str(args.clip))["download_url"], args.dest)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--key-file", type=Path)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("models")
+    sub.add_parser("ticket")
+    sub.add_parser("receipt").add_argument("ticket", type=uuid.UUID)
+    for name in ("check", "create"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("body", type=Path)
+        if name == "create":
+            cmd.add_argument("--confirm-charge", action="store_true", required=True)
+            cmd.add_argument("--quote", type=Path, required=True)
+    for name in ("status", "resume", "save"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("task", type=int)
+        if name == "save":
+            cmd.add_argument("dest", type=Path)
+            cmd.add_argument("--clip", type=int, choices=(1, 2), required=True)
+    cmd = sub.add_parser("quote")
+    cmd.add_argument("model", type=int)
+    cmd.add_argument("dest", type=Path)
+    sub.add_parser("history").add_argument("--before", type=int)
+    args = parser.parse_args()
+    if args.command == "ticket":
+        print(uuid.uuid4())
+        return
+    if args.command == "check":
+        validate(read(args.body))
+        print("本地格式检查通过，仍需核对在线参数")
+        return
+    if args.key_file:
+        key = args.key_file.read_text(encoding="utf-8-sig").strip()
+    else:
+        require(sys.stdin.isatty(), "请指定私有凭据路径或使用交互终端")
+        key = getpass.getpass("AI-TOKEN API Key: ").strip()
+    result = perform(args, lambda *values: api(key, *values))
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ValueError as exc:
+        sys.exit(str(exc) if type(exc) is ValueError else "数据格式不合法")
+    except (OSError, TypeError, AttributeError, KeyError, http.client.HTTPException) as exc:
+        sys.exit(type(exc).__name__ + "，请检查路径或网络，提交异常先查原回执")

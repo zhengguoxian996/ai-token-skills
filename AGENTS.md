@@ -27,8 +27,8 @@ This repository contains only AI-TOKEN Agent Skills that are intended for extern
 制作或升级技能时，如需变更标准目录结构，先向用户说明拟改动的路径、原因和影响，获得明确确认后再修改。按现行规范选用可选目录或文件无需另行确认。
 
 - 以 SPEC.md、TEMPLATE/ 和 tools/validate_skills.py 为准。制作或升级前确认网页/画布、AI 办公室或两端共用。已有明确要求时沿用。脚本必需而目标含网页/画布时，先确认范围或拆分。
-- 新技能用小写英文、数字和单连字符作为目录标识，name 完全一致。中文展示名和简介写入 agents/openai.yaml。需要说明归属时用「技能名称（归属）」。
-- 目录按用途组织，metadata.category 使用 SPEC.md 的单一类别。仅保留规范登记的四个旧身份例外。不要按旧规则批量改名或迁移。
+- 所有技能的末级目录名与 SKILL.md 的 name 必须完全一致，使用小写英文、数字及单连字符。中文展示名与简介写入 agents/openai.yaml。改名前先用原名和来源核对身份，验证后台按 ID 更新原记录、办公室按 ID 读取新版和历史快照。保留原 skill_id、中文展示名与分类，递增版本，同步修改调用名和链接。需要说明归属时用「技能名称（归属）」。
+- 目录按用途组织，metadata.category 使用 SPEC.md 的单一类别。四个已登记身份仅保留原分类例外。不要按旧规则批量改名或迁移。
 
 ## Stable Skill Identity
 

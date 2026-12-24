@@ -1,10 +1,10 @@
 ---
-name: 视频提示词-seedance-ye4wzp
+name: seedance-ye4wzp
 description: 按 ye4wzp 项目的双版本流程编写 Seedance 2.0 和 2.5 中文视频提示词。适用于即梦版本切换、图生视频、时间戳分镜、30 秒单段规划和长视频分段。
 license: MIT
 metadata:
   skill_id: "2c7d60d2-2be3-4bf8-9fce-644cddd0f05f"
-  version: "1.0.3"
+  version: "1.0.4"
   display_name: "SD分镜（ye4wzp）"
   category: "视频/提示词"
   capability: reference

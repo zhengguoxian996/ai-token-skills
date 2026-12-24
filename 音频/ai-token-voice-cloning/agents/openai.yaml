@@ -1,0 +1,3 @@
+interface:
+  display_name: "语音克隆（AI-TOKEN）"
+  short_description: "使用 AI-TOKEN 将文案合成为已获授权的参考音色，支持情绪控制、查回执、结算及保存 WAV。"

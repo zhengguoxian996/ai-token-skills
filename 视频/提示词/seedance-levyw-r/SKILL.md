@@ -1,10 +1,10 @@
 ---
-name: 视频提示词-seedance-levyw-r
+name: seedance-levyw-r
 description: 使用 LevyW-R 的镜头编排方法为 Seedance 2.5 编写中文视频提示词。适用于广告、短片、角色一致性、多模态素材分工和成片失败后的提示词返工。
 license: MIT
 metadata:
   skill_id: "658fb5a1-ad81-44ba-a87a-ef192789a533"
-  version: "1.0.3"
+  version: "1.0.4"
   display_name: "SD分镜（LevyW-R）"
   category: "视频/提示词"
   capability: reference

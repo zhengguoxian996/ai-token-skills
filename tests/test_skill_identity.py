@@ -76,7 +76,7 @@ class ReleaseValidationTests(unittest.TestCase):
             with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 write_skill(root, path)
-                self.assertTrue(any("新技能 name" in e for e in validator.validate_repository(root)))
+                self.assertTrue(any("技能 name" in e for e in validator.validate_repository(root)))
 
     def test_published_image_skill_requires_a_category_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -84,8 +84,8 @@ class ReleaseValidationTests(unittest.TestCase):
             identity = "71771dc1-c99e-4a23-974a-3d9d79b54d3e"
             write_skill(root, "图片生成-ai-token", skill_id=identity, version="1.0.1", category="基础/图像生成")
             errors = validator.validate_repository(root)
-            self.assertEqual(len(errors), 1)
-            self.assertIn("存量技能", errors[0])
+            self.assertTrue(any("技能 name" in e for e in errors))
+            self.assertTrue(any("存量技能" in e for e in errors))
 
 
 if __name__ == "__main__":

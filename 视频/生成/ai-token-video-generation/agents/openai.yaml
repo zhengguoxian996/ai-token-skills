@@ -1,0 +1,3 @@
+interface:
+  display_name: "视频生成（AI-TOKEN）"
+  short_description: "按当前模型参数生成视频，支持文字、单图、多参考和首尾帧，查询、恢复并保存原任务结果。"

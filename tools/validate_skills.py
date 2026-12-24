@@ -1,7 +1,6 @@
 """Validate an AI-TOKEN v2.1 skill tree as data. Never import or execute a skill."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -22,21 +21,13 @@ TARGETS = ("web", "office", "both")
 ARK_ID = "2c7509ff-3f69-499e-bbb1-1a4bf6740de9"
 CATEGORIES = ("基础", "电商", "漫剧", "获客", "办公")
 OUTPUTS = ("image_prompt", "video_prompt", "text_prompt", "text", "image", "video")
-# Frozen v2 entries only. A version or content change requires all eight sections.
-V2_DIGESTS = {
-    "36d49903f6bfd22f93bae76b1c446e90eb36386a4313bba6ebfb061ec1b3d22d",  # 图片生成-ai-token
-    "3ed844443cfd7aa3b4297a69c545dc53217f50cc0bbe3b8c71feac0d0e36b1d2",  # 视频提示词-seedance-levyw-r
-    "7e636b63bd8f146a22388080663c1cdb5a57fb8b9a7c3f043fb4c0ffa11f46cf",  # 视频提示词-seedance-ye4wzp
-    "ac7181e23b41a590baa214181bf35cb430f2afb5102a467ed5b17fa1a120a474",  # 视频提示词-seedance-火山方舟
-}
-V2_SECTIONS = ("适用场景", "需要用户提供", "工作流程", "输出格式", "规则", "示例")
-SECTIONS = (*V2_SECTIONS[:-1], "异常处理", "质量验收", "示例")
+SECTIONS = ("适用场景", "需要用户提供", "工作流程", "输出格式", "规则", "异常处理", "质量验收", "示例")
 NOTICE = "> 本技能需要在 AI 办公室的 Codex 岗位中执行。"
 LEGACY = {
-    "71771dc1-c99e-4a23-974a-3d9d79b54d3e": "图像/生成与编辑/图片生成-ai-token",
-    "658fb5a1-ad81-44ba-a87a-ef192789a533": "视频/提示词/视频提示词-seedance-levyw-r",
-    "2c7d60d2-2be3-4bf8-9fce-644cddd0f05f": "视频/提示词/视频提示词-seedance-ye4wzp",
-    ARK_ID: "视频/提示词/视频提示词-seedance-火山方舟",
+    "71771dc1-c99e-4a23-974a-3d9d79b54d3e": "图像/生成与编辑/ai-token-image-generation",
+    "658fb5a1-ad81-44ba-a87a-ef192789a533": "视频/提示词/seedance-levyw-r",
+    "2c7d60d2-2be3-4bf8-9fce-644cddd0f05f": "视频/提示词/seedance-ye4wzp",
+    ARK_ID: "视频/提示词/seedance-volcengine",
 }
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}")
 FAILURES = (ValueError, OSError, yaml.YAMLError, RecursionError, OverflowError)
@@ -125,15 +116,14 @@ def validate_identity(meta, name, rel, identities, report):
         identities[identity] = rel
     if not text_value(name) or name != rel.parent.name:
         report("请使 name 与技能目录名完全一致")
+    if not text_value(name) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        report("技能 name 请使用小写英文、数字和单连字符")
     legacy = LEGACY.get(identity)
     if legacy:
         if rel.parent.as_posix() != legacy or meta.get("category") != legacy.rsplit("/", 1)[0]:
             report("存量技能 ID、路径和 category 不匹配，请核对已发布身份")
-    else:
-        if not text_value(name) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
-            report("新技能 name 请使用小写英文、数字和单连字符")
-        if meta.get("category") not in CATEGORIES:
-            report("metadata.category 请选择基础、电商、漫剧、获客或办公")
+    elif meta.get("category") not in CATEGORIES:
+        report("metadata.category 请选择基础、电商、漫剧、获客或办公")
     version = meta.get("version")
     if not text_value(version) or not VERSION.fullmatch(version):
         report("metadata.version 请使用无前导零的三段式版本字符串")
@@ -215,7 +205,7 @@ def check_target(cap, target, documents, files, reserve, report, note):
                 note(f"{path}:{line} 外链只作来源，人工核对必要知识已内置")
 
 
-def validate_body(body, capability, report, required=SECTIONS):
+def validate_body(body, capability, report):
     lines = body.splitlines()
     if len(lines) > 300:
         report("请将正文缩减至 300 行以内")
@@ -238,7 +228,7 @@ def validate_body(body, capability, report, required=SECTIONS):
             sections.add(current)
         elif line.strip():
             populated.add(current)
-    for title in required:
+    for title in SECTIONS:
         if title not in sections:
             report(f"请补齐正文章节 ## {title}")
         elif title not in populated:
@@ -305,8 +295,7 @@ def validate_skill(rel, files, dirs, identities, report, target, reserve, note):
     documents = validate_references(meta, files, body, report)
     if target:
         check_target(cap, target, documents, files, reserve, report, note)
-    digest = hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
-    validate_body(body, cap, report, V2_SECTIONS if digest in V2_DIGESTS else SECTIONS)
+    validate_body(body, cap, report)
 
 
 def validate_repository(root, *, skill=None, target=None, reserve=0, note=print):
@@ -382,7 +371,7 @@ def self_test():
         "prompt": None, "reference": None, "script": None,
         "alias": "别名", "duplicate-id": "重复", "script-as-prompt": "改为 script",
         "traversal": "安全相对路径", "oversize": "32 KiB", "section": "## 示例", "empty-section": "空章节",
-        "nested": "嵌套", "legacy-lookalike": "新技能 name", "reserved-id": "存量技能",
+        "nested": "嵌套", "legacy-lookalike": "技能 name", "reserved-id": "存量技能",
         "duplicate-key": "重复 YAML", "invalid-category": "category",
         "source-absent": "metadata.source", "unknown-license": "source.license",
         "blank-ref": "非空", "large-config": "256 KiB",

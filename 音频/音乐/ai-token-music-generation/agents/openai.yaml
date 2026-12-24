@@ -1,3 +1,3 @@
 interface:
-  display_name: "音乐生成（AI-TOKEN）"
+  display_name: "音乐生成（官方）"
   short_description: "使用 AI-TOKEN 音乐模型按灵感描述、授权歌词或纯音乐风格生成曲目，查询报价、恢复原任务并保存 M4A。"

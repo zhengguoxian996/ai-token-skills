@@ -943,7 +943,7 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="图片生成（Ai-token）：图片生成、参考图编辑与原任务结果恢复")
+    parser = argparse.ArgumentParser(description="图片生成（官方）：图片生成、参考图编辑与原任务结果恢复")
     sub = parser.add_subparsers(dest="command", required=True)
     config = sub.add_parser("configure")
     config.add_argument("--key-stdin", action="store_true")

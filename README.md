@@ -18,7 +18,7 @@
 
 ### 图像 / 生成
 
-- **图片生成（Ai-Token）** 使用个人 API Key 选择线路、模型、积分与参数，生成图片或上传参考图编辑图片，并查询、恢复原任务和保存本地结果。 [查看技能](图像/生成/ai-token-image-generation/SKILL.md)
+- **图片生成（官方）** 使用个人 API Key 选择线路、模型、积分与参数，生成图片或上传参考图编辑图片，并查询、恢复原任务和保存本地结果。 [查看技能](图像/生成/ai-token-image-generation/SKILL.md)
 
 ### 视频 / 提示词
 
@@ -53,7 +53,7 @@ python scripts/check_skill_sources.py --fetch
 
 `agents/openai.yaml` 是 OpenAI/Codex 的可选界面适配，不是核心技能流程的运行前提。
 
-图片技能显示名为「图片生成（Ai-Token）」，括号内标明归属。仓库路径为 `图像/生成/ai-token-image-generation`，技能标识为 `ai-token-image-generation`，调用名为 `$ai-token-image-generation`。
+图片技能显示名为「图片生成（官方）」，括号内标明归属。仓库路径为 `图像/生成/ai-token-image-generation`，技能标识为 `ai-token-image-generation`，调用名为 `$ai-token-image-generation`。
 
 手动从旧版图片技能目录升级时，请将原有的完整 `.local/` 迁移到新技能目录，保留密钥、幂等键和任务记录。不要同时运行两个安装副本，不要把私有数据放进分发包。依赖脚本固定摘要的宿主桥接器需先适配验证新版脚本，再更新安装。
 

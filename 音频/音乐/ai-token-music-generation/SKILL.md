@@ -3,14 +3,14 @@ name: ai-token-music-generation
 description: "使用 AI-TOKEN 音乐模型按灵感描述、授权歌词或纯音乐风格生成曲目，查询报价、恢复原任务并保存 M4A。仅在用户指定 AI-TOKEN 音乐生成或处理其已有任务时使用。"
 metadata:
   skill_id: "e2b1d4a6-86d5-40de-b312-282d9b973785"
-  version: "1.0.0"
+  version: "1.0.1"
   category: 基础
   capability: script
   output: text
 ---
 > 本技能需要在 AI 办公室的 Codex 岗位中执行。
 
-# 音乐生成（AI-TOKEN）
+# 音乐生成（官方）
 
 ## 适用场景
 

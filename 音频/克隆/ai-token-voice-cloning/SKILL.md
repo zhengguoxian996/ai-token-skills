@@ -3,14 +3,14 @@ name: ai-token-voice-cloning
 description: "使用 AI-TOKEN 将文案合成为已获授权的参考音色，支持情绪控制、查回执、结算及保存 WAV。仅在用户指定 AI-TOKEN 语音克隆或处理其已有任务时使用。"
 metadata:
   skill_id: "6d100ce1-11d8-44a3-a925-1154b5817499"
-  version: "1.0.0"
+  version: "1.0.1"
   category: 基础
   capability: script
   output: text
 ---
 > 本技能需要在 AI 办公室的 Codex 岗位中执行。
 
-# 语音克隆（AI-TOKEN）
+# 语音克隆（官方）
 
 ## 适用场景
 

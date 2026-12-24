@@ -1,17 +1,17 @@
 ---
 name: ai-token-image-generation
-description: 使用用户的 ai-token.vip API Key 生成图片，或上传参考图按提示词编辑图片；选择线路、模型、积分与参数，保存本地结果，并查询或恢复原任务。用户提到“图片生成（Ai-Token）”、AI-TOKEN 生图、图生图、换背景、改图或多图融合时使用；云端 ComfyUI 工作流另行处理。
+description: 使用用户的 ai-token.vip API Key 生成图片，或上传参考图按提示词编辑图片；选择线路、模型、积分与参数，保存本地结果，并查询或恢复原任务。用户提到“图片生成（官方）”、AI-TOKEN 生图、图生图、换背景、改图或多图融合时使用；云端 ComfyUI 工作流另行处理。
 metadata:
   skill_id: "71771dc1-c99e-4a23-974a-3d9d79b54d3e"
-  version: "1.0.7"
-  display_name: "图片生成（Ai-Token）"
+  version: "1.0.8"
+  display_name: "图片生成（官方）"
   category: "图像/生成"
   capability: script
   output: image
 ---
 > 本技能需要在 AI 办公室的 Codex 岗位中执行。
 
-# 图片生成（Ai-Token）
+# 图片生成（官方）
 
 ## 适用场景
 

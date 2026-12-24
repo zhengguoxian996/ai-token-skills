@@ -14,13 +14,13 @@
 
 分类目录见[仓库首页](README.md#分类目录)。
 
-### 图像 / 生成与编辑
+### 图像 / 生成
 
-#### [图片生成（Ai-Token）](图像/生成与编辑/ai-token-image-generation/SKILL.md)
+#### [图片生成（Ai-Token）](图像/生成/ai-token-image-generation/SKILL.md)
 
-- 仓库路径为 `图像/生成与编辑/ai-token-image-generation`，技能标识为 `ai-token-image-generation`。
+- 仓库路径为 `图像/生成/ai-token-image-generation`，技能标识为 `ai-token-image-generation`。
 - 固定技能 ID：`71771dc1-c99e-4a23-974a-3d9d79b54d3e`；升级与更名保持不变。
-- 当前声明版本为 `1.0.6`（script），后续发布内容变化时递增版本号。
+- 当前声明版本为 `1.0.7`（script），后续发布内容变化时递增版本号。
 - 通过 AI-TOKEN API 使用图片生成和参考图编辑，编辑支持 1–4 张素材，受所选模型能力约束。
 - 用户选择保存目录、线路模型、高清档位、比例和画质，按当前有效组合展示积分。
 - 使用显式图片参数，支持模型列出的多画质、4K 非方图和 A+ 等组合。

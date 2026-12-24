@@ -24,7 +24,7 @@ OUTPUTS = ("image_prompt", "video_prompt", "text_prompt", "text", "image", "vide
 SECTIONS = ("适用场景", "需要用户提供", "工作流程", "输出格式", "规则", "异常处理", "质量验收", "示例")
 NOTICE = "> 本技能需要在 AI 办公室的 Codex 岗位中执行。"
 LEGACY = {
-    "71771dc1-c99e-4a23-974a-3d9d79b54d3e": "图像/生成与编辑/ai-token-image-generation",
+    "71771dc1-c99e-4a23-974a-3d9d79b54d3e": "图像/生成/ai-token-image-generation",
     "658fb5a1-ad81-44ba-a87a-ef192789a533": "视频/提示词/seedance-levyw-r",
     "2c7d60d2-2be3-4bf8-9fce-644cddd0f05f": "视频/提示词/seedance-ye4wzp",
     ARK_ID: "视频/提示词/seedance-volcengine",

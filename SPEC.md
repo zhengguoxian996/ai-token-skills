@@ -91,7 +91,7 @@ metadata:
 
 | UUID | 技能目录 | category |
 | --- | --- | --- |
-| 71771dc1-c99e-4a23-974a-3d9d79b54d3e | 图像/生成与编辑/ai-token-image-generation | 图像/生成与编辑 |
+| 71771dc1-c99e-4a23-974a-3d9d79b54d3e | 图像/生成/ai-token-image-generation | 图像/生成 |
 | 658fb5a1-ad81-44ba-a87a-ef192789a533 | 视频/提示词/seedance-levyw-r | 视频/提示词 |
 | 2c7d60d2-2be3-4bf8-9fce-644cddd0f05f | 视频/提示词/seedance-ye4wzp | 视频/提示词 |
 | 2c7509ff-3f69-499e-bbb1-1a4bf6740de9 | 视频/提示词/seedance-volcengine | 视频/提示词 |

@@ -25,7 +25,7 @@ class ReleaseValidationTests(unittest.TestCase):
     def test_duplicate_id_is_rejected_even_after_name_and_directory_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            write_skill(root, "图像/生成与编辑/create-image")
+            write_skill(root, "图像/生成/create-image")
             write_skill(root, "电商/主图/product-image", category="电商")
             errors = validator.validate_repository(root)
             self.assertEqual(len(errors), 1)
@@ -36,7 +36,7 @@ class ReleaseValidationTests(unittest.TestCase):
             root = Path(directory)
             for skill_id in (None, "not-a-uuid"):
                 with self.subTest(skill_id=skill_id):
-                    write_skill(root, "图像/生成与编辑/create-image", skill_id=skill_id)
+                    write_skill(root, "图像/生成/create-image", skill_id=skill_id)
                     self.assertTrue(any("metadata.skill_id" in error for error in validator.validate_repository(root)))
 
     def test_missing_invalid_and_non_string_versions_fail_validation(self):
@@ -44,7 +44,7 @@ class ReleaseValidationTests(unittest.TestCase):
             root = Path(directory)
             for version in (None, "1.0", "v1.0.0", "01.0.0", "1.0.-1", 1):
                 with self.subTest(version=version):
-                    write_skill(root, "图像/生成与编辑/create-image", version=version)
+                    write_skill(root, "图像/生成/create-image", version=version)
                     self.assertTrue(any("metadata.version" in error for error in validator.validate_repository(root)))
 
     def test_release_versions_keep_the_same_skill_identity_valid(self):
@@ -52,7 +52,7 @@ class ReleaseValidationTests(unittest.TestCase):
             root = Path(directory)
             for version in ("1.0.0", "1.0.1", "1.1.0", "1.10.0", "2.0.0"):
                 with self.subTest(version=version):
-                    write_skill(root, "图像/生成与编辑/create-image", version=version)
+                    write_skill(root, "图像/生成/create-image", version=version)
                     self.assertEqual(validator.validate_repository(root), [])
 
     def test_each_category_accepts_a_skill_with_matching_metadata(self):

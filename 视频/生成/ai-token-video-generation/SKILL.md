@@ -3,14 +3,14 @@ name: ai-token-video-generation
 description: "通过 AI-TOKEN 公开 API 实际生成并保存视频，支持文生视频、图生视频、多参考、首尾帧、查询和恢复原任务。只写分镜或提示词时不调用。"
 metadata:
   skill_id: "95c04c30-530a-4efd-aefc-dbfe8832954a"
-  version: "1.0.0"
+  version: "1.0.1"
   category: 基础
   capability: script
   output: video
 ---
 > 本技能需要在 AI 办公室的 Codex 岗位中执行。
 
-# 视频生成（AI-TOKEN）
+# 视频生成（官方）
 
 ## 适用场景
 
